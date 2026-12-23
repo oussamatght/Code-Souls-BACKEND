@@ -2,176 +2,189 @@
 
 > 🥇 **1st place, GDG Hackathon**
 >
-> This document explains the **whole website**: what it is, how the frontend and backend fit together, what each page does, and **what is finished, simulated, missing or incomplete**.
->
-> Status as of **December 2026**.
+> This document explains the **whole website**: what it is, how the frontend and backend fit together, what each page does, and **what is finished, what is limited, and what is still missing**.
 
-| Part | Repository | Tech |
-|------|-----------|------|
-| Frontend (the website) | <https://github.com/oussamatght/Code-Souls-FRONTEND-> | Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Framer Motion, Three.js |
-| Backend (the API) | <https://github.com/oussamatght/Code-Souls-BACKEND> | Node.js, Express 5, MongoDB Atlas (Mongoose), JWT, Jest |
+| Repository | What it is |
+|---|---|
+| [Code-Souls-BACKEND](https://github.com/oussamatght/Code-Souls-BACKEND) | Express + MongoDB API. It owns all game state, rules, content and grading. See [README.md](README.md). |
+| [Code-Souls-FRONTEND-](https://github.com/oussamatght/Code-Souls-FRONTEND-) | Next.js game client. See its `README.md`. |
+
+Progress checklist: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ---
 
 ## 1. What is Code Souls?
 
-Code Souls is a **game for learning frontend web development** (HTML, CSS, JavaScript and how the web works). Instead of a list of tutorials, it is presented as a **pixel-art RPG adventure**:
+A **solo RPG that teaches web development**. The Web has been corrupted. The player travels through four worlds, each with a guide NPC. They learn a topic from a short lesson, then prove it in a challenge: a quiz, or real code in an in-browser editor with a live preview.
 
-- The digital world has been "corrupted". The player is a hero who restores it by learning to code.
-- Learning is split into **4 worlds**, one per skill level:
+| # | World | Subject | Level |
+|---|---|---|---|
+| 1 | Inferno Gate | Internet fundamentals | Beginner |
+| 2 | Abyssal Depths | HTML, CSS and responsive design | Intermediate |
+| 3 | Scorched Sands | JavaScript and React (plus DOM, async, TypeScript) | Advanced |
+| 4 | Eden Protocol | Professional frontend engineering: architecture, security, performance, testing, deployment | Expert |
 
-| # | World | Theme | Level | Topic |
-|---|-------|-------|-------|-------|
-| 1 | 🔥 Inferno Gate | Hell | Beginner | How the Internet works |
-| 2 | 🌊 Abyssal Depths | Ocean | Intermediate | HTML, CSS, responsive design |
-| 3 | 🏜️ Scorched Sands | Desert | Senior | Advanced frontend |
-| 4 | 🌿 Eden Protocol | Nature | Hero | Mastery |
+Each world has **8 stages, 2 guardian bosses and 1 final boss**. That makes **44 challenges** in total: 10 quizzes and 34 code challenges (28 HTML/CSS/JS, 3 TypeScript, 3 React). There are **12 bosses**: the Packet Wraith, Cerberus, the Inferno Lord, the Siren, the Leviathan, the Abyssal Kraken, the Sandworm, the Djinn, the Sun Pharaoh, the Hydra, the Blight and the Null Sovereign.
 
-- Each world has many **stages**: short lessons plus a coding challenge, scored with ⭐ 1–3 stars depending on speed.
-- At milestones the player fights a **boss**. A boss fight is a timed coding challenge, and every requirement you complete damages the boss.
-- Winning earns **gold 🪙, diamonds 💎 and IQ 🧠**. IQ replaces XP: you start at 85 and can reach 160. Gold and diamonds are spent in the **store**.
-- **Multiplayer** (1v1 and 5v5 coding battles) and an **Arena** with rankings are planned.
-
-The curriculum follows [roadmap.sh/frontend](https://roadmap.sh/frontend). The full design is in the frontend repo at `docs/code-souls-gdd.md` (Game Design Document).
+### The game loop
+1. **Choose a world**, then a node on its map. Nodes unlock in order, and the next world unlocks when you defeat this world's final boss.
+2. **Read the lesson**, then **start the challenge**. The server starts the clock.
+3. **Code stages:**
+   - Write code and see the live preview.
+   - Run free practice checks.
+   - Submit to clear.
+4. **Boss fights:**
+   - Every submission is a strike.
+   - Passing more requirements than before damages the boss. A strike that makes no progress lets the boss hit you, and your HP is real.
+   - At 0 HP you lose, unless a Phoenix Feather revives you.
+5. **Earn stars (1–3), gold, IQ, diamonds and loot.** The amounts depend on time, hints, damage taken and difficulty, and nothing is random.
+6. **Spend rewards** in the store: potions, hint scrolls, time crystals, IQ and gold boosters, equipment with real combat effects, and cosmetics that change your avatar.
+7. **Come back daily:**
+   - a 7-day reward streak;
+   - daily quests;
+   - main and side quests;
+   - 20 achievements.
 
 ---
 
 ## 2. How the pieces fit together
 
-### Today (actual state)
-
 ```
-┌──────────────────────────── Browser ─────────────────────────────┐
-│  Next.js frontend (localhost:3000)                               │
-│   • Users + login     → saved in localStorage (browser only)     │
-│   • Worlds/bosses/lessons/store → hard-coded in lib/*.ts files   │
-│   • Gold, IQ, progress → React state (lost on page reload)       │
-└──────────────────────────────────────────────────────────────────┘
-                     ✖ no requests between them ✖
-┌──────────────────────────── Server ──────────────────────────────┐
-│  Express API (localhost:5000/api)  ──────►  MongoDB Atlas        │
-│   • auth: signup / login / me (JWT)         (connected, but the  │
-│   • game: worlds, stages, bosses, store,     game collections    │
-│           sessions (full CRUD)                are empty)         │
-└──────────────────────────────────────────────────────────────────┘
+Browser ──► Next.js (frontend, :3000)
+              │  pages, editor, live preview
+              │  sandboxed <iframe> runs the player's code (never on the server)
+              │
+              └─ /api/* rewrite ──► Express API (:5000) ──► MongoDB Atlas
+                                     auth (httpOnly cookie)    users, worlds,
+                                     rules, grading, store     stages, items
 ```
 
-**The frontend and backend work separately, but they are not connected yet.** This is the most important missing piece. See [section 6](#6-roadmap-what-to-do-next).
-
-### Target (how it should work)
-
-```
-Frontend ──fetch + Bearer token──► Express API ──► MongoDB
-  login/signup           → /api/auth/*
-  worlds, bosses, store  → /api/game/worlds | bosses | store
-  save/load progress     → /api/game/sessions
-```
+- **The backend is authoritative.** The client never sends gold, prices, stars or HP. It sends actions (start, submit, buy, equip, claim) and displays the player state the server returns.
+- **Authentication:**
+  - The JWT is held in an **httpOnly cookie**.
+  - Passwords are bcrypt-hashed.
+  - Nothing sensitive is kept in `localStorage`.
+- **Content is code:**
+  - Worlds, stages, lessons, tests, hints, bosses and items live in the backend's `content/`.
+  - `npm run seed` writes them to MongoDB.
+  - An admin API can edit them live.
+- **Grading:**
+  - Quizzes and HTML/CSS requirements are checked **on the server**. Code is parsed, never executed.
+  - JavaScript behaviour tests run **in the browser sandbox**, and their results are sent to the server (see section 5).
 
 ---
 
 ## 3. The website, page by page
 
-The frontend status column says how real each feature is:
-✅ works · 🟡 works but simulated or hard-coded · 🔴 not implemented / fake
-
-| Page | What it does | Status |
-|------|--------------|--------|
-| `/` **Landing** | Logo, 3D animated scene and particles, buttons to log in or sign up | ✅ |
-| `/signup`, `/login` | Create an account / log in | 🟡 Stored only in the browser (`localStorage`). Passwords are saved **in plain text**, and accounts don't exist on any other device. The backend is never called. |
-| `/intro` | Story introduction with typewriter text and "matrix" binary rain | ✅ |
-| `/world-selector` | Pick one of the 4 worlds; locked worlds are greyed out | 🟡 Only World 1 is unlocked, and nothing unlocks the others |
-| `/world/[id]` | World map: path of stage nodes, boss nodes, ranking sidebar | 🟡 Stage stars are **random**, and the ranking list is **fake** (`mockRankings`) |
-| `/level-select` | List of stages | 🟡 Static data |
-| `/stage/[id]` | Main gameplay: docs panel → HTML/CSS code editor → live preview → timer (8 min) → submit → result with stars and rewards, 3 hints | 🟡 **Every stage shows the same challenge** ("Create a Navigation Bar"); the stage id is only shown in the title. Checking is a simple text search (`<nav` and `<a`/`<li` present). Hints use a browser `alert()`. |
-| `/boss/[id]` | Boss intro cinematic → timed HTML/CSS battle with a requirement checklist and boss HP bar → victory/defeat sequence with loot | 🟡 Requirements are checked by keywords, and **any requirement not recognized passes or fails at random** (`Math.random() > 0.5`). Only **3 bosses** exist, all in World 1. The rewards shown on screen are calculated separately from the rewards actually given, so the numbers can differ. |
-| `/learn` | Lesson catalogue with search, grouped by module | ✅ Large real content: about 2,500 lines in `lessons-data.ts`, starting with Internet basics |
-| `/learn/[moduleId]` | Reads one lesson module | ✅ |
-| `/docs` | Searchable documentation browser | ✅ |
-| `/store` | Buy items with gold or diamonds; owned items are marked | 🟡 Purchases reduce gold in memory only. The items do nothing and everything is lost on reload. |
-| `/profile` | Avatar, IQ title, gold, diamonds, HP, IQ bar, stats, achievements | 🟡 Stats ("12 stages", "28 stars", …) and achievements are **hard-coded**; only gold/IQ/HP are live |
-| `/settings` | Sound, music/SFX volume, theme, difficulty, notifications | 🔴 Toggles change local state only. "Save" just goes back, nothing is stored, and there is no sound in the game at all. |
-| `/multiplayer` | Choose 1v1 / 5v5 and "find match" | 🔴 Shows `alert("Matchmaking is not yet implemented in this demo!")` |
-| `/arena` | Arena modes, rankings, match history | 🔴 All data (opponents, ratings, matches) is **fake**, and searching for a match is just a timer |
-
-All game pages are protected: if you are not logged in, you are redirected to `/login`.
+| Page | What it does |
+|---|---|
+| `/` | Landing page: the story and features. Leads to sign up or log in. |
+| `/signup`, `/login` | Create an account or sign in. Redirects into the game if you're already signed in. |
+| `/intro` | Story intro shown on first visit. It can be skipped and the server remembers that. |
+| `/world-selector` | The 4 worlds with lock state, star progress, and the daily-reward banner |
+| `/world/[id]` | World map: the path of stages and bosses, node status (locked / available / cleared, with stars), and the guide NPC's dialog |
+| `/stage/[id]` | Briefing, lesson, then the challenge. Shows the server timer, hints (paid with a token or a star), consumables, requirement results, and a victory or failure screen with rewards. |
+| `/boss/[id]` | The same flow inside a boss arena: boss HP bar, player HP, strike log, taunts, then victory with loot, or defeat |
+| `/store` | Buy items. The price and balance are checked on the server. |
+| `/inventory` | Use consumables, equip gear and cosmetics (with a live avatar preview). Gear can't be changed mid-challenge. |
+| `/quests` | Daily reward calendar, daily/main/side quests with claim buttons, achievements |
+| `/profile` | Real stats: clears, stars, success rate, hints, playtime, gold earned, and skill progress by topic |
+| `/settings` | Sound, reduced motion, difficulty (changes timers and rewards). Saved on the server. |
+| `/learn` | Codex: every lesson from the worlds you've reached, searchable |
+| `/arena`, `/multiplayer` | Clearly marked **coming soon**, with no fake data |
 
 ---
 
-## 4. The backend (API)
+## 4. Status: what is done
 
-Full details are in [README.md](README.md). Summary:
+All of the following works end to end against MongoDB. It is covered by 45 backend tests and 45 frontend tests, and was played through in a real browser.
 
-| Area | Endpoints | Status |
-|------|-----------|--------|
-| Auth | `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me` | ✅ bcrypt + JWT (7 days), tested |
-| Worlds / stages / bosses / store | `GET` (public) + `POST/PUT/DELETE` (logged in) | ✅ Code works; 🔴 **database is empty**, no seed data |
-| Game sessions (save progress) | `GET/POST/PUT/DELETE /api/game/sessions` | ✅ Works, each user only sees their own |
-| Database | MongoDB Atlas `cluster0.xj81o06` | ✅ Connected and verified |
-| Tests | Jest + in-memory MongoDB | ✅ 3/3 pass |
+- ✅ **Accounts:** cookie sessions, hashed passwords, rate-limited auth, an admin role, and protected admin routes.
+- ✅ **Persistence:** progress, stars, currency, HP, inventory, equipment, buffs, quests, achievements, settings and playtime are saved per player and survive reloads and new logins.
+- ✅ **4 worlds of content:** 44 nodes, each with its own lesson, challenge, hints and rewards. Unlocks run through every world.
+- ✅ **12 bosses**, each with HP, attack, taunts and loot, plus a final boss per world.
+- ✅ **Real grading:**
+  - Server-side quiz, HTML and CSS checks.
+  - JavaScript/TypeScript/React behaviour tests in a sandboxed iframe.
+  - Every code challenge has a reference solution, and tests prove that it passes and that the starter fails.
+- ✅ **Server timer and HP:** time limits are enforced by the server, HP regenerates, bosses deal damage, and armor reduces it.
+- ✅ **Store and inventory with real effects:**
+  - Potions heal.
+  - Hint scrolls give hint tokens.
+  - Time crystals add time.
+  - Boosters multiply rewards.
+  - Equipment changes damage, time and gold.
+  - Cosmetics change the avatar.
+- ✅ **Quests, achievements and the daily reward**, all tracked by the server.
+- ✅ **In-game hints** with no `alert()`.
+- ✅ **Working settings:** sound effects, reduced motion and difficulty.
+- ✅ **Codex** of unlocked lessons, and a **profile** computed from real data.
+- ✅ **Code quality:**
+  - Strict TypeScript with no ignored build errors.
+  - ESLint clean.
+  - Unused dependencies removed (the frontend went from 69 runtime packages to 12).
+  - Next.js upgraded to 16.5 and `npm audit` clean.
+  - Page titles set.
+  - Assets renamed.
+  - No CDN dependencies at runtime.
 
----
+### Issues from the previous version of this document
 
-## 5. What is missing or incomplete
-
-### 🔴 Critical (the app is a demo until these are done)
-
-1. **The frontend is not connected to the backend.** Login, signup, game data and progress never reach the server.
-2. **Nothing is saved.** Gold, diamonds, IQ, stars, completed stages and store purchases live in React state and reset on every page reload.
-3. **Insecure accounts on the frontend.** Passwords are in plain text in `localStorage`. This goes away once the frontend uses the backend auth.
-4. **The database has no game content.** Worlds, stages, bosses and store items exist only as hard-coded files in the frontend.
-5. **Stages have no real content.** All stages use the same "navigation bar" challenge.
-
-### 🟡 Incomplete features
-
-6. **Code checking is very basic.** It only searches the code text for things like `<nav`, and the boss fight sometimes marks requirements as done at random. It needs real checks, for example parsing the HTML in a hidden iframe and testing elements and styles.
-7. **No progression.** Finishing stages or bosses doesn't unlock the next stage or the next world (Worlds 2–4 stay locked forever).
-8. **Bosses only exist for World 1** (3 bosses). Worlds 2–4 have none.
-9. **Two different world datasets disagree.** `lib/game-state.ts` has 80 stages per world named *Inferno Gate…*, while `lib/game-data.ts` has 50 stages named *Inferno Core…*. Pick one.
-10. **Missing images.** `game-data.ts` points to `/images/world-hell.gif`, `/images/world-ocean.gif` and others, which don't exist in `public/images/`.
-11. **The profile page is mostly fake** (hard-coded stats and achievements).
-12. **Settings do nothing** and are not saved. There is no sound or music in the game.
-13. **HP exists but is never used** (the player never loses HP).
-14. **The store has no effects.** Items can be "bought" but don't change anything in the game.
-15. Hints use browser `alert()` pop-ups instead of the game UI.
-
-### 🔴 Not implemented at all
-
-16. **Multiplayer (1v1, 5v5)**: needs real-time servers (WebSockets / Socket.io), matchmaking and rooms.
-17. **Arena rankings / leaderboard**: needs a rating system and a backend endpoint.
-18. **Admin panel / roles**: right now **any logged-in user can create or delete worlds, bosses and store items** through the API.
-19. Password reset, email verification, logout on the server and refresh tokens.
-20. Deployment setup. The CORS settings mention `gdg-hack-frontend.vercel.app`, but there is no documented backend hosting.
-
-### 🧹 Code-quality cleanups
-
-- Frontend `package.json` includes many unused packages (`expo`, `react-native`, … set to `latest`), which slows installs and risks breaking builds.
-- Two Next.js config files (`next.config.mjs` **and** `next.config.ts`). TypeScript errors are ignored during build (`ignoreBuildErrors: true`).
-- The browser tab title is still "Create Next App".
-- Image file names are auto-generated (`chatgpt-20image-20dec-…png`, `dffsdf.png`).
-- Backend: no input validation, the JWT secret falls back to `'secret'`, and `connectDB()` lives inside the User model file.
+| Old issue | Status |
+|---|---|
+| Frontend not connected to the backend | ✅ Every page uses the API through the `/api` proxy |
+| Nothing saved; plain-text passwords in `localStorage` | ✅ Saved in MongoDB; bcrypt; httpOnly cookie |
+| No content in the DB; every stage the same | ✅ 44 unique nodes, seeded |
+| Code checking by text search and random boss checks | ✅ Real parsing and sandboxed tests, no randomness |
+| No progression; bosses only in World 1 | ✅ Unlocks across all 4 worlds; 12 bosses |
+| Two conflicting world datasets | ✅ One source: backend `content/` |
+| Missing images; auto-generated file names | ✅ All references resolve; files renamed (`world-hell.gif`, …) |
+| Fake profile, settings that do nothing, unused HP, store without effects, `alert()` hints | ✅ All real |
+| Any user could edit content through the API | ✅ Admin role required |
+| Unused packages, two Next configs, `ignoreBuildErrors`, "Create Next App" title | ✅ Fixed |
+| JWT secret fell back to `'secret'`; no input validation | ✅ Required secret; zod everywhere |
 
 ---
 
-## 6. Roadmap: what to do next
+## 5. Known limitations (honest list)
 
-Ordered by impact:
+1. **JavaScript behaviour tests are client-reported.**
+   - HTML/CSS checks and quizzes are graded on the server, but JS tests (clicks, events, rendering) run in the player's browser and the server receives only pass/fail.
+   - Someone calling the API by hand could fake those results.
+   - The proper fix is a separate, isolated code-runner service (for example a container or a locked-down worker). That is deliberately **not** built into the API, because the API must never execute untrusted code.
+2. **No admin UI.** Content can be edited through `/api/admin/*` or in `content/` followed by a re-seed, but there are no screens for it.
+3. **Account features:** there is no password reset, email verification or refresh tokens. A session lasts `JWT_EXPIRES_IN` (7 days by default).
+4. **Audio:** short synthesized sound effects only. There is no music.
+5. **Art:**
+   - The player avatar is one sprite, tinted and decorated by equipped cosmetics.
+   - Bosses and items use icons rather than illustrated sprites.
+   - Some pixel-art sprites in `public/images/sprites/` are unused because they have opaque backgrounds.
+6. **Mobile:** the layout is responsive, but writing code on a phone is cramped. The game is designed for desktop.
+7. **Database name:** the current `DATABASE_URL` has no database name, so data is in the `test` database. Add a name (for example `/codesouls`) and re-seed before going live.
 
-| Step | Task | Where |
-|------|------|-------|
-| 1 | Replace `localStorage` auth with `/api/auth/signup`, `/login` and `/me` (see README section 7) | Frontend `lib/auth-context.tsx` |
-| 2 | Add player stats to the User model (`hp`, `iq`, `gold`, `diamonds`, `level`, `inventory`, `completedStages`, `stars`) | Backend `models/User.js` |
-| 3 | Write a **seed script** that loads the worlds, stages, bosses and store items into MongoDB | Backend `scripts/seed.js` |
-| 4 | Load game data from the API instead of `lib/*-data.ts`, and save progress after each stage or boss | Frontend `lib/game-context.tsx` |
-| 5 | Add an `admin` role and protect the create/update/delete routes | Backend middleware |
-| 6 | Give each stage its own challenge, with real validation of the player's code | Frontend stage page + challenge data |
-| 7 | Unlock logic: next stage after a win, next world after its final boss | Frontend + backend |
-| 8 | Make the profile, store effects and settings real (save them to the user) | Both |
-| 9 | Leaderboard endpoint, then multiplayer with Socket.io | Both |
-| 10 | Clean up dependencies, fix missing images, deploy (Vercel for the frontend + Render/Railway for the backend) | Both |
+## 6. Not implemented yet (by design, solo first)
+
+- **Multiplayer** (1v1, team battles): needs WebSockets, matchmaking, rooms and server-side race state.
+- **Arena and leaderboard:** needs a rating system and ranking endpoints. Both pages currently say "coming soon".
+- **Deployment:**
+  - The frontend can go to Vercel with `BACKEND_URL` set.
+  - The backend needs a Node host (Render, Railway, Fly…) with the `.env` variables.
+  - Neither is configured yet.
+
+## 7. Suggested next steps
+
+| Step | Task |
+|---|---|
+| 1 | Deploy: backend on a Node host, frontend on Vercel with `BACKEND_URL`; set a database name and re-seed |
+| 2 | An isolated JS test runner, so behaviour tests are verified by the server too |
+| 3 | Password reset and email verification |
+| 4 | Leaderboard (weekly stars and fastest boss clears), then the arena |
+| 5 | Multiplayer with Socket.io |
+| 6 | Admin content editor UI; boss and item artwork; music |
 
 ---
 
-## 7. Running everything locally
+## 8. Running everything locally
 
 ```bash
 # Backend
@@ -179,13 +192,17 @@ git clone https://github.com/oussamatght/Code-Souls-BACKEND.git
 cd Code-Souls-BACKEND
 npm install
 cp .env.example .env          # add DATABASE_URL and JWT_SECRET
+npm run seed                  # load the worlds, stages and items
 npm run dev                   # http://localhost:5000
 
 # Frontend (in another terminal)
 git clone https://github.com/oussamatght/Code-Souls-FRONTEND-.git
 cd Code-Souls-FRONTEND-
-pnpm install                  # or npm install
-pnpm dev                      # http://localhost:3000
+npm install
+cp .env.example .env.local    # BACKEND_URL=http://localhost:5000
+npm run dev                   # http://localhost:3000
 ```
 
 Open <http://localhost:3000>, sign up, and play.
+
+**Checks:** run `npm test` in the backend. In the frontend, run `npm run check` (typecheck, lint, tests) and `npm run build`.
