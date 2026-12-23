@@ -28,6 +28,9 @@ const env = {
     }
     return secret;
   },
+  // Optional. Overrides the database named in DATABASE_URL (e.g. "codesouls"), so the database can be
+  // switched without editing the secret connection string.
+  DATABASE_NAME: process.env.DATABASE_NAME || undefined,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   CLIENT_URLS: (process.env.CLIENT_URLS || 'http://localhost:3000,https://gdg-hack-frontend.vercel.app')
     .split(',')

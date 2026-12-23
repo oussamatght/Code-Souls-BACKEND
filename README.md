@@ -63,6 +63,7 @@ Copy `.env.example` to `.env`. **Never commit `.env`.**
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `DATABASE_URL` | yes | none | MongoDB connection string. Add a database name after `/` or Mongo uses `test`. |
+| `DATABASE_NAME` | no | none | Overrides the database named in `DATABASE_URL`. Production uses `codesouls`. |
 | `JWT_SECRET` | yes | none | The server refuses to start without it. It must be at least 32 characters in production. |
 | `JWT_EXPIRES_IN` | no | `7d` | Session lifetime |
 | `PORT` | no | `5000` | |

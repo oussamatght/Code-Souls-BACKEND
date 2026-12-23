@@ -2,9 +2,9 @@ const mongoose = require('mongoose');
 const env = require('./env');
 const logger = require('../utils/logger');
 
-async function connectDB(uri = env.DATABASE_URL) {
+async function connectDB(uri = env.DATABASE_URL, dbName = env.DATABASE_NAME) {
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000, ...(dbName ? { dbName } : {}) });
   logger.info('MongoDB connected', { db: mongoose.connection.name });
   return mongoose.connection;
 }
