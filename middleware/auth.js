@@ -1,24 +1,51 @@
-require('dotenv').config();
 const jwt = require('jsonwebtoken');
+const env = require('../config/env');
 const { User } = require('../models/User');
+const { unauthorized, forbidden } = require('../utils/httpError');
 
-module.exports = async function (req, res, next) {
-  const auth = req.headers.authorization || req.headers.Authorization;
-  if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ message: 'Unauthorized' });
+const COOKIE_NAME = 'cs_token';
 
-  const token = auth.split(' ')[1];
+function signToken(user) {
+  return jwt.sign({ id: String(user._id), role: user.role }, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN });
+}
+
+function cookieOptions() {
+  return {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAMESITE,
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  };
+}
+
+function readToken(req) {
+  if (req.cookies && req.cookies[COOKIE_NAME]) return req.cookies[COOKIE_NAME];
+  const header = req.headers.authorization || '';
+  if (header.startsWith('Bearer ')) return header.slice(7);
+  return null;
+}
+
+/** Requires a valid session; loads the full user document into req.userDoc. */
+async function requireAuth(req, res, next) {
+  const token = readToken(req);
+  if (!token) return next(unauthorized());
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-    // attach user id to request
-    req.user = payload.id;
-    // optional: fetch user
-    try {
-      req.userDoc = await User.findById(req.user).select('-password');
-    } catch (e) {
-      req.userDoc = null;
-    }
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: 'Invalid token' });
+    payload = jwt.verify(token, env.JWT_SECRET);
+  } catch {
+    return next(unauthorized('Session expired, please log in again'));
   }
-};
+  const user = await User.findById(payload.id);
+  if (!user) return next(unauthorized());
+  req.user = String(user._id);
+  req.userDoc = user;
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.userDoc || req.userDoc.role !== 'admin') return next(forbidden('Admin access required'));
+  next();
+}
+
+module.exports = { COOKIE_NAME, signToken, cookieOptions, requireAuth, requireAdmin };
