@@ -13,7 +13,22 @@ const t = {
   js: (id, label, code) => ({ id, label, type: 'js', code }),
 };
 
-const q = (question, options, answer, explanation) => ({ question, options, answer, explanation });
+/**
+ * A quiz question. Options are written with the correct answer wherever it reads naturally; they are then shuffled
+ * deterministically (seeded by the question text) so the correct answer's position can't be guessed, while
+ * staying stable across seeds and deployments.
+ */
+function q(question, options, answer, explanation) {
+  let seed = 0;
+  for (const ch of question) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const order = options.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    const j = (seed >>> 16) % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { question, options: order.map((i) => options[i]), answer: order.indexOf(answer), explanation };
+}
 
 function quizStage(def) {
   return {

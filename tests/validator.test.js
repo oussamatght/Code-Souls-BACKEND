@@ -93,6 +93,13 @@ describe('content quality', () => {
     expect(gradeCode(stage.challenge, sneaky, {}).allPassed).toBe(false);
   });
 
+  test('quiz answers are spread across positions (no "always pick B")', () => {
+    const counts = [0, 0, 0, 0];
+    const all = content.stages.flatMap((s) => s.challenge.quiz || []);
+    for (const qq of all) counts[qq.answer] += 1;
+    for (const c of counts) expect(c / all.length).toBeLessThan(0.45);
+  });
+
   test('every JS test compiles and every regex is valid', () => {
     for (const s of content.stages) {
       for (const test of s.challenge.tests || []) {
