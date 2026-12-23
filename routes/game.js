@@ -99,6 +99,37 @@ router.get('/stages/:slug', validate({ params: slugParam }), async (req, res) =>
   res.json({ stage: pub, attempt: a && a.stage === stage.slug ? play.publicAttempt(a, stage) : null });
 });
 
+/** The codex: every lesson of the unlocked worlds (lessons hold no answers), titles only for sealed worlds. */
+router.get('/codex', async (req, res) => {
+  const data = await loadData();
+  const user = req.userDoc;
+  const unlocked = rules.unlockedWorlds(user, data);
+  const pmap = rules.progressMap(user);
+  res.json({
+    worlds: data.worlds.map((w) => {
+      const open = unlocked.has(w.slug);
+      return {
+        slug: w.slug,
+        order: w.order,
+        name: w.name,
+        theme: w.theme,
+        subject: w.subject,
+        palette: w.palette,
+        unlocked: open,
+        entries: (data.stagesByWorld[w.slug] || []).map((s) => ({
+          slug: s.slug,
+          order: s.order,
+          kind: s.kind,
+          title: s.kind === 'boss' ? `${s.boss.name}: ${s.title}` : s.title,
+          tags: s.tags || [],
+          cleared: rules.isCleared(pmap, s.slug),
+          lesson: open ? s.lesson || { sections: [], keyPoints: [] } : null,
+        })),
+      };
+    }),
+  });
+});
+
 // ── Play ───────────────────────────────────────────────────────────────
 router.post('/play/:slug/start', validate({ params: slugParam }), action((u, d, req) => play.start(u, d, req.params.slug)));
 router.post('/play/:slug/hint', validate({ params: slugParam }), action((u, d, req) => play.hint(u, d, req.params.slug)));

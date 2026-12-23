@@ -37,6 +37,23 @@ describe('world & stage access', () => {
   });
 });
 
+describe('codex', () => {
+  test('lessons of unlocked worlds are readable; sealed worlds show titles only; no answers or hints leak', async () => {
+    const { agent } = await newPlayer();
+    const res = await agent.get('/api/codex');
+    expect(res.status).toBe(200);
+    const [w1, w2] = res.body.worlds;
+    expect(w1.unlocked).toBe(true);
+    expect(w1.entries.every((e) => e.lesson && Array.isArray(e.lesson.sections))).toBe(true);
+    expect(w2.unlocked).toBe(false);
+    expect(w2.entries.every((e) => e.lesson === null)).toBe(true);
+    const json = JSON.stringify(res.body);
+    expect(json).not.toMatch(/"answer"/);
+    expect(json).not.toMatch(/"hints"/);
+    expect(json).not.toContain(stageDef(W1[0]).challenge.hints[0]);
+  });
+});
+
 describe('stage clear, stars and rewards', () => {
   test('a perfect clear grants 3 stars, full rewards, heals and unlocks the next node', async () => {
     const { agent } = await newPlayer();
