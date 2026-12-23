@@ -48,6 +48,6 @@
     "testTimeout": 30000
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   }
 }

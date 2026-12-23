@@ -3,7 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
-const { connectDB } = require('./config/db');
+const { connectDB, ensureDB } = require('./config/db');
 const { notFoundHandler, errorHandler, requestLogger } = require('./middleware/errorHandler');
 const logger = require('./utils/logger');
 
@@ -38,7 +38,17 @@ app.use((req, res, next) => {
 });
 
 app.get('/', (req, res) => res.json({ name: 'Code Souls API', status: 'ok' }));
-app.get('/api/health', (req, res) => res.json({ status: 'ok', db: require('mongoose').connection.readyState === 1 ? 'connected' : 'disconnected' }));
+
+// Open the database connection on first use (needed on serverless hosts; a no-op once connected).
+if (!env.isTest) {
+  app.use('/api', (req, res, next) => {
+    ensureDB().then(() => next(), next);
+  });
+}
+app.get('/api/health', async (req, res) => {
+  if (!env.isTest) await ensureDB().catch(() => {});
+  res.json({ status: 'ok', db: require('mongoose').connection.readyState === 1 ? 'connected' : 'disconnected' });
+});
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/admin', require('./routes/admin'));
