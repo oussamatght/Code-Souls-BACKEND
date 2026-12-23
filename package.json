@@ -1,14 +1,14 @@
 {
   "name": "gdg-hack-backend",
   "version": "1.0.0",
-  "description": "gg",
-  "homepage": "https://github.com/oussamatght/GDG-HACK-BACKEND#readme",
+  "description": "Code Souls game backend: auth, worlds, stages, bosses, store and save sessions",
+  "homepage": "https://github.com/oussamatght/Code-Souls-BACKEND#readme",
   "bugs": {
-    "url": "https://github.com/oussamatght/GDG-HACK-BACKEND/issues"
+    "url": "https://github.com/oussamatght/Code-Souls-BACKEND/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oussamatght/GDG-HACK-BACKEND.git"
+    "url": "git+https://github.com/oussamatght/Code-Souls-BACKEND.git"
   },
   "license": "ISC",
   "author": "",

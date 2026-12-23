@@ -7,22 +7,26 @@ const { connectDB } = require('./models/User');
 const authRoutes = require('./routes/auth');
 const gameRoutes = require('./routes/game');
 
-app.use(cors());
-app.use(express.json());
+// Allowed frontend origins: comma-separated CLIENT_URLS in .env, or these defaults
+const allowedOrigins = (process.env.CLIENT_URLS || 'http://localhost:3000,https://gdg-hack-frontend.vercel.app')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''));
 
-// connect to DB
-connectDB();
-
-// Allow specific origins in production
 const corsOptions = {
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://gdg-hack-frontend.vercel.app/', 'http://localhost:3000']
-    : '/',
+  origin: (origin, callback) => {
+    // allow non-browser clients (curl, Postman, tests) that send no Origin header
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   optionsSuccessStatus: 200
 };
 
 app.use(cors(corsOptions));
+app.use(express.json());
+
+// connect to DB
+connectDB();
 
 // API routes
 app.use('/api/auth', authRoutes);
