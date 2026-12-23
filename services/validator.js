@@ -182,8 +182,13 @@ const checks = {
  * @param {object} files      { html, css, js }
  * @param {object} clientResults { [testId]: boolean } for "js" tests run in the browser sandbox
  */
-function gradeCode(challenge, files, clientResults = {}) {
-  const ctx = buildContext(files);
+function gradeCode(challenge, files = {}, clientResults = {}) {
+  // Only the files the player can edit come from the submission; the rest are always the starter files.
+  const editable = new Set(challenge.editors && challenge.editors.length ? challenge.editors : ['html', 'css', 'js']);
+  const starter = challenge.starter || {};
+  const merged = {};
+  for (const k of ['html', 'css', 'js']) merged[k] = editable.has(k) ? files[k] || '' : starter[k] || '';
+  const ctx = buildContext(merged);
   const results = (challenge.tests || []).map((test) => {
     if (test.type === 'js') {
       const passed = clientResults[test.id] === true;

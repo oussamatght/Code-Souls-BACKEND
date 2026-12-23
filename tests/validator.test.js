@@ -1,5 +1,6 @@
 const { gradeCode, gradeQuiz } = require('../services/validator');
 const content = require('../content');
+const solutions = require('../content/solutions');
 const { t } = require('../content/helpers');
 
 describe('validation engine', () => {
@@ -71,6 +72,25 @@ describe('content quality', () => {
       const r = gradeCode(s.challenge, s.challenge.starter, {});
       expect({ slug: s.slug, allPassed: r.allPassed }).toEqual({ slug: s.slug, allPassed: false });
     }
+  });
+
+  test('every code stage and code boss has a reference solution that passes every server-side check', () => {
+    const codeNodes = content.stages.filter((x) => x.challenge.type === 'code');
+    expect(codeNodes.length).toBeGreaterThan(30);
+    for (const s of codeNodes) {
+      expect({ slug: s.slug, hasSolution: Boolean(solutions[s.slug]) }).toEqual({ slug: s.slug, hasSolution: true });
+      // js behaviour tests are verified in the frontend sandbox test suite; here they count as passed.
+      const client = Object.fromEntries(s.challenge.tests.filter((x) => x.type === 'js').map((x) => [x.id, true]));
+      const r = gradeCode(s.challenge, solutions[s.slug], client);
+      const failed = r.results.filter((x) => !x.passed).map((x) => `${x.id}: ${x.message}`);
+      expect({ slug: s.slug, failed }).toEqual({ slug: s.slug, failed: [] });
+    }
+  });
+
+  test('non-editable files always come from the starter (a CSS-only stage ignores submitted HTML)', () => {
+    const stage = content.stages.find((x) => x.slug === 'w2-css-selectors');
+    const sneaky = { html: '<style>#title{color:red}.card{background:red}nav a{text-decoration:none}nav a:hover{color:red}</style>', css: '' };
+    expect(gradeCode(stage.challenge, sneaky, {}).allPassed).toBe(false);
   });
 
   test('every JS test compiles and every regex is valid', () => {

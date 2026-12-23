@@ -37,13 +37,7 @@ async function newPlayer(extra = {}) {
 const stageDef = (slug) => content.stages.find((s) => s.slug === slug);
 const answersFor = (slug) => stageDef(slug).challenge.quiz.map((q) => q.answer);
 
-/** Reference solutions for the static-only code challenges used in tests. */
-const solutions = {
-  'w1-frontend-vs-backend': { html: '<h1>Code Soul rising</h1><p>Hello web</p><a href="https://developer.mozilla.org">MDN</a>' },
-  'w1-final-inferno-lord': {
-    html: '<h1>Gate Status</h1><ul><li>DNS</li><li>HTTP</li><li>CDN</li></ul><a href="https://docs.example.com">Docs</a><footer>ok</footer>',
-  },
-};
+const solutions = require('../content/solutions');
 
 /** Clears a node with a perfect submission. */
 async function clearNode(agent, slug) {

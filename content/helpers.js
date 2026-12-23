@@ -44,7 +44,7 @@ function boss(def) {
     kind: 'boss',
     ...def,
     challenge: {
-      ...(isQuiz ? { passRatio: 1, parTimeSec: 240, timeLimitSec: 900 } : { runtime: 'web', parTimeSec: 720, timeLimitSec: 2100 }),
+      ...(isQuiz ? { type: 'quiz', passRatio: 1, parTimeSec: 240, timeLimitSec: 900 } : { type: 'code', runtime: 'web', parTimeSec: 720, timeLimitSec: 2100 }),
       ...def.challenge,
     },
   };
