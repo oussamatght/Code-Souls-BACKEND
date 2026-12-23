@@ -1,5 +1,7 @@
 # Code Souls — Backend
 
+> 📖 **New to the project?** Read **[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)** first. It explains the whole website (frontend and backend), what each page does, and what is still missing or incomplete.
+
 REST API for **Code Souls**, a gamified platform for learning frontend development (🥇 1st place, GDG Hackathon). It handles user accounts and stores the game content: worlds, stages, bosses, store items, and the players' saved game sessions.
 
 | | |
