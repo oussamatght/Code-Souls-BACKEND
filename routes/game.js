@@ -120,7 +120,7 @@ router.get('/codex', async (req, res) => {
           slug: s.slug,
           order: s.order,
           kind: s.kind,
-          title: s.kind === 'boss' ? `${s.boss.name}: ${s.title}` : s.title,
+          title: s.kind === 'boss' && s.boss.name !== s.title ? `${s.boss.name}: ${s.title}` : s.title,
           tags: s.tags || [],
           cleared: rules.isCleared(pmap, s.slug),
           lesson: open ? s.lesson || { sections: [], keyPoints: [] } : null,
